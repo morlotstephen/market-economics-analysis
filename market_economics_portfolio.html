@@ -1,0 +1,997 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Market Economics Analysis</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@400;500&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet"/>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg: #0a0a0f;
+      --surface: #111118;
+      --card: #16161f;
+      --border: #2a2a3a;
+      --accent: #e8c547;
+      --accent2: #5b8dee;
+      --accent3: #e8547a;
+      --accent4: #54e8a0;
+      --text: #f0f0f5;
+      --muted: #888899;
+      --font-display: 'DM Serif Display', serif;
+      --font-body: 'Syne', sans-serif;
+      --font-mono: 'DM Mono', monospace;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-body);
+      font-size: 16px;
+      line-height: 1.7;
+      overflow-x: hidden;
+    }
+
+    /* NOISE OVERLAY */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+      pointer-events: none;
+      z-index: 1000;
+      opacity: 0.4;
+    }
+
+    /* LANG SWITCHER */
+    .lang-bar {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      z-index: 999;
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+      padding: 14px 40px;
+      background: rgba(10,10,15,0.85);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .lang-label {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--muted);
+      margin-right: 12px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+    }
+
+    .lang-btn {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 500;
+      letter-spacing: 0.08em;
+      padding: 6px 16px;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .lang-btn:first-of-type { border-radius: 4px 0 0 4px; }
+    .lang-btn:last-of-type  { border-radius: 0 4px 4px 0; border-left: none; }
+    .lang-btn.active {
+      background: var(--accent);
+      color: var(--bg);
+      border-color: var(--accent);
+    }
+    .lang-btn:hover:not(.active) { border-color: var(--accent); color: var(--accent); }
+
+    /* HERO */
+    .hero {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 120px 40px 80px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero-grid {
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(232,197,71,0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(232,197,71,0.04) 1px, transparent 1px);
+      background-size: 60px 60px;
+    }
+
+    .hero-glow {
+      position: absolute;
+      width: 600px; height: 600px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(91,141,238,0.12) 0%, transparent 70%);
+      top: -100px; right: -100px;
+      pointer-events: none;
+    }
+
+    .hero-glow2 {
+      position: absolute;
+      width: 400px; height: 400px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(232,197,71,0.08) 0%, transparent 70%);
+      bottom: 0; left: 100px;
+      pointer-events: none;
+    }
+
+    .hero-inner { position: relative; max-width: 900px; }
+
+    .hero-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--accent);
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      margin-bottom: 24px;
+      padding: 6px 14px;
+      border: 1px solid rgba(232,197,71,0.3);
+      border-radius: 2px;
+    }
+
+    .hero-tag::before {
+      content: '';
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      background: var(--accent);
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(0.8); }
+    }
+
+    .hero h1 {
+      font-family: var(--font-display);
+      font-size: clamp(3rem, 7vw, 6rem);
+      line-height: 1.05;
+      color: var(--text);
+      margin-bottom: 12px;
+    }
+
+    .hero h1 em {
+      font-style: italic;
+      color: var(--accent);
+    }
+
+    .hero-sub {
+      font-size: 1.15rem;
+      color: var(--muted);
+      max-width: 560px;
+      margin-top: 20px;
+      margin-bottom: 48px;
+    }
+
+    .hero-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .pill {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      padding: 6px 14px;
+      border-radius: 100px;
+      border: 1px solid;
+      letter-spacing: 0.05em;
+    }
+    .pill-blue  { border-color: var(--accent2); color: var(--accent2); }
+    .pill-red   { border-color: var(--accent3); color: var(--accent3); }
+    .pill-green { border-color: var(--accent4); color: var(--accent4); }
+    .pill-gold  { border-color: var(--accent);  color: var(--accent);  }
+
+    /* SECTIONS */
+    .container { max-width: 1100px; margin: 0 auto; padding: 0 40px; }
+
+    section { padding: 100px 0; }
+
+    .section-label {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--accent);
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      margin-bottom: 16px;
+    }
+
+    .section-title {
+      font-family: var(--font-display);
+      font-size: clamp(2rem, 4vw, 3.2rem);
+      line-height: 1.1;
+      margin-bottom: 20px;
+    }
+
+    .section-desc {
+      color: var(--muted);
+      font-size: 1rem;
+      max-width: 560px;
+      margin-bottom: 60px;
+    }
+
+    /* DIVIDER */
+    .divider {
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--border), transparent);
+      margin: 0 40px;
+    }
+
+    /* PART CARDS */
+    .parts-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1px;
+      background: var(--border);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      margin-bottom: 80px;
+    }
+
+    .part-card {
+      background: var(--card);
+      padding: 36px 32px;
+      transition: background 0.3s;
+    }
+    .part-card:hover { background: #1c1c28; }
+
+    .part-number {
+      font-family: var(--font-display);
+      font-size: 4rem;
+      line-height: 1;
+      opacity: 0.12;
+      margin-bottom: 16px;
+    }
+
+    .part-tag {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      margin-bottom: 12px;
+    }
+
+    .part-card h3 {
+      font-family: var(--font-display);
+      font-size: 1.4rem;
+      margin-bottom: 12px;
+    }
+
+    .part-card p { font-size: 0.9rem; color: var(--muted); }
+
+    /* CHART SECTION */
+    .chart-block {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 40px;
+      margin-bottom: 32px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .chart-block::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 3px;
+    }
+    .chart-block.blue::before  { background: var(--accent2); }
+    .chart-block.red::before   { background: var(--accent3); }
+    .chart-block.purple::before { background: #a855f7; }
+
+    .chart-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 32px;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+
+    .chart-header h3 {
+      font-family: var(--font-display);
+      font-size: 1.6rem;
+    }
+
+    .chart-header p {
+      font-size: 0.88rem;
+      color: var(--muted);
+      max-width: 420px;
+    }
+
+    .chart-meta {
+      display: flex;
+      gap: 20px;
+      flex-wrap: wrap;
+    }
+
+    .meta-item {
+      text-align: right;
+    }
+
+    .meta-val {
+      font-family: var(--font-mono);
+      font-size: 1.4rem;
+      font-weight: 500;
+      color: var(--accent);
+    }
+
+    .meta-label {
+      font-size: 0.75rem;
+      color: var(--muted);
+      font-family: var(--font-mono);
+    }
+
+    canvas { max-height: 340px; }
+
+    /* INSIGHT BOX */
+    .insight {
+      display: flex;
+      gap: 16px;
+      align-items: flex-start;
+      background: rgba(232,197,71,0.06);
+      border: 1px solid rgba(232,197,71,0.2);
+      border-radius: 8px;
+      padding: 20px 24px;
+      margin-top: 24px;
+    }
+
+    .insight-icon {
+      font-size: 1.2rem;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+
+    .insight p {
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+
+    .insight strong { color: var(--text); }
+
+    /* CODE SNIPPET */
+    .code-block {
+      background: #0d0d14;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 24px 28px;
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      line-height: 1.8;
+      overflow-x: auto;
+      margin-top: 24px;
+    }
+
+    .code-block .c  { color: #555566; }
+    .code-block .kw { color: #5b8dee; }
+    .code-block .fn { color: #e8c547; }
+    .code-block .st { color: #54e8a0; }
+    .code-block .nm { color: #e8547a; }
+    .code-block .op { color: var(--muted); }
+
+    /* SUMMARY TABLE */
+    .summary-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 40px;
+    }
+
+    .summary-table th {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: var(--muted);
+      text-align: left;
+      padding: 12px 20px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .summary-table td {
+      padding: 18px 20px;
+      border-bottom: 1px solid rgba(42,42,58,0.5);
+      font-size: 0.92rem;
+      vertical-align: top;
+    }
+
+    .summary-table tr:last-child td { border-bottom: none; }
+    .summary-table tr:hover td { background: rgba(255,255,255,0.02); }
+
+    .td-num {
+      font-family: var(--font-display);
+      font-size: 1.6rem;
+      color: var(--accent);
+      opacity: 0.5;
+      width: 60px;
+    }
+
+    .td-concept { font-weight: 600; }
+    .td-desc    { color: var(--muted); font-size: 0.88rem; }
+
+    /* FOOTER */
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 40px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: gap;
+      gap: 16px;
+    }
+
+    footer p {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .footer-stack {
+      display: flex;
+      gap: 8px;
+    }
+
+    .stack-tag {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      padding: 4px 10px;
+      border: 1px solid var(--border);
+      border-radius: 3px;
+      color: var(--muted);
+    }
+
+    /* ANIMATIONS */
+    .fade-in {
+      opacity: 0;
+      transform: translateY(24px);
+      transition: opacity 0.7s ease, transform 0.7s ease;
+    }
+    .fade-in.visible { opacity: 1; transform: none; }
+
+    /* LANG CONTENT */
+    [data-lang] { display: none; }
+    [data-lang].active { display: block; }
+
+    @media (max-width: 768px) {
+      .parts-grid { grid-template-columns: 1fr; }
+      .hero { padding: 100px 24px 60px; }
+      .container { padding: 0 24px; }
+      section { padding: 60px 0; }
+      .chart-header { flex-direction: column; }
+      .meta-item { text-align: left; }
+      footer { flex-direction: column; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- LANG BAR -->
+<nav class="lang-bar">
+  <span class="lang-label">Language</span>
+  <button class="lang-btn active" onclick="setLang('en')">EN</button>
+  <button class="lang-btn" onclick="setLang('fr')">FR</button>
+</nav>
+
+<!-- ============ HERO ============ -->
+<header class="hero">
+  <div class="hero-grid"></div>
+  <div class="hero-glow"></div>
+  <div class="hero-glow2"></div>
+  <div class="hero-inner">
+
+    <div data-lang="en" class="active">
+      <div class="hero-tag">Portfolio Project · Python & Economics</div>
+      <h1>Market<br/><em>Economics</em><br/>Analysis</h1>
+      <p class="hero-sub">A beginner Python project modeling supply & demand, tax shocks, and the Keynesian multiplier — from micro to macro.</p>
+    </div>
+
+    <div data-lang="fr">
+      <div class="hero-tag">Projet Portfolio · Python & Économie</div>
+      <h1>Analyse<br/><em>Économique</em><br/>de Marché</h1>
+      <p class="hero-sub">Un projet Python débutant modélisant l'offre & la demande, les chocs fiscaux et le multiplicateur keynésien — du micro au macro.</p>
+    </div>
+
+    <div class="hero-pills">
+      <span class="pill pill-blue">Python</span>
+      <span class="pill pill-blue">NumPy</span>
+      <span class="pill pill-blue">Matplotlib</span>
+      <span class="pill pill-gold">Microeconomics</span>
+      <span class="pill pill-red">Tax Policy</span>
+      <span class="pill pill-green">Keynesian Model</span>
+    </div>
+  </div>
+</header>
+
+<div class="divider"></div>
+
+<!-- ============ OVERVIEW ============ -->
+<section>
+  <div class="container">
+
+    <div data-lang="en" class="active fade-in">
+      <div class="section-label">Overview</div>
+      <div class="section-title">3 parts, one coherent story</div>
+      <p class="section-desc">Each part builds on the previous one — from a single market to the entire economy.</p>
+    </div>
+    <div data-lang="fr" class="fade-in">
+      <div class="section-label">Aperçu</div>
+      <div class="section-title">3 parties, une histoire cohérente</div>
+      <p class="section-desc">Chaque partie s'appuie sur la précédente — d'un seul marché à l'économie entière.</p>
+    </div>
+
+    <div class="parts-grid fade-in">
+      <div class="part-card">
+        <div class="part-number" style="color:var(--accent2)">01</div>
+        <div class="part-tag" style="color:var(--accent2)" data-lang="en">· Microeconomics</div>
+        <div class="part-tag" style="color:var(--accent2)" data-lang="fr">· Microéconomie</div>
+        <h3 data-lang="en">Supply &amp; Demand</h3>
+        <h3 data-lang="fr">Offre &amp; Demande</h3>
+        <p data-lang="en">Model a simple market, find the equilibrium price where buyers and sellers agree.</p>
+        <p data-lang="fr">Modéliser un marché simple, trouver le prix d'équilibre où acheteurs et vendeurs s'accordent.</p>
+      </div>
+      <div class="part-card">
+        <div class="part-number" style="color:var(--accent3)">02</div>
+        <div class="part-tag" style="color:var(--accent3)" data-lang="en">· Economic Shock</div>
+        <div class="part-tag" style="color:var(--accent3)" data-lang="fr">· Choc Économique</div>
+        <h3 data-lang="en">Tax Simulation</h3>
+        <h3 data-lang="fr">Simulation de Taxe</h3>
+        <p data-lang="en">Simulate a $20 government tax and observe how the equilibrium shifts — higher prices, fewer trades.</p>
+        <p data-lang="fr">Simuler une taxe de 20€ et observer comment l'équilibre se déplace — prix plus élevé, moins d'échanges.</p>
+      </div>
+      <div class="part-card">
+        <div class="part-number" style="color:#a855f7">03</div>
+        <div class="part-tag" style="color:#a855f7" data-lang="en">· Macroeconomics</div>
+        <div class="part-tag" style="color:#a855f7" data-lang="fr">· Macroéconomie</div>
+        <h3 data-lang="en">Keynesian Multiplier</h3>
+        <h3 data-lang="fr">Multiplicateur Keynésien</h3>
+        <p data-lang="en">Link the micro tax impact to GDP. Show how $400 lost on a market becomes $1,333 lost in the economy.</p>
+        <p data-lang="fr">Relier l'impact micro de la taxe au PIB. Montrer comment 400€ perdus sur un marché deviennent 1 333€ perdus dans l'économie.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ============ PART 1 CHART ============ -->
+<section>
+  <div class="container">
+    <div data-lang="en" class="active fade-in">
+      <div class="section-label">Part 1 · Microeconomics</div>
+      <div class="section-title">Supply &amp; Demand</div>
+      <p class="section-desc">Two forces meet at one price. Below $55, demand exceeds supply. Above $55, supply exceeds demand. The market self-corrects.</p>
+    </div>
+    <div data-lang="fr" class="fade-in">
+      <div class="section-label">Partie 1 · Microéconomie</div>
+      <div class="section-title">Offre &amp; Demande</div>
+      <p class="section-desc">Deux forces se rencontrent à un seul prix. En dessous de 55€, la demande dépasse l'offre. Au-dessus, l'offre dépasse la demande. Le marché se corrige.</p>
+    </div>
+
+    <div class="chart-block blue fade-in">
+      <div class="chart-header">
+        <div>
+          <h3 data-lang="en">Market Equilibrium</h3>
+          <h3 data-lang="fr">Équilibre du Marché</h3>
+          <p data-lang="en">Demand: Qd = 200 − 2P &nbsp;·&nbsp; Supply: Qs = −20 + 2P</p>
+          <p data-lang="fr">Demande : Qd = 200 − 2P &nbsp;·&nbsp; Offre : Qs = −20 + 2P</p>
+        </div>
+        <div class="chart-meta">
+          <div class="meta-item">
+            <div class="meta-val">$55</div>
+            <div class="meta-label" data-lang="en">Equilibrium Price</div>
+            <div class="meta-label" data-lang="fr">Prix d'équilibre</div>
+          </div>
+          <div class="meta-item">
+            <div class="meta-val">90</div>
+            <div class="meta-label" data-lang="en">Units Traded</div>
+            <div class="meta-label" data-lang="fr">Unités échangées</div>
+          </div>
+        </div>
+      </div>
+      <canvas id="chart1"></canvas>
+      <div class="insight">
+        <div class="insight-icon">💡</div>
+        <p data-lang="en"><strong>Key insight:</strong> The parameters (200, −2, −20) are simplified for illustration. In real research, they would be estimated from actual market data — surveys, sales history, elasticity studies.</p>
+        <p data-lang="fr"><strong>Point clé :</strong> Les paramètres (200, −2, −20) sont simplifiés pour l'illustration. En recherche réelle, ils seraient estimés à partir de vraies données de marché — sondages, historiques de ventes, études d'élasticité.</p>
+      </div>
+    </div>
+
+    <div class="code-block fade-in">
+<span class="c"># Equilibrium: solve demand = supply</span>
+<span class="c"># 200 − 2P = −20 + 2P  →  220 = 4P  →  P* = 55</span>
+<span class="nm">equilibrium_price</span>    <span class="op">=</span> (<span class="nm">200</span> <span class="op">+</span> <span class="nm">20</span>) <span class="op">/</span> (<span class="nm">2</span> <span class="op">+</span> <span class="nm">2</span>)
+<span class="nm">equilibrium_quantity</span> <span class="op">=</span> <span class="nm">200</span> <span class="op">-</span> <span class="nm">2</span> <span class="op">*</span> <span class="nm">equilibrium_price</span>
+<span class="kw">print</span>(<span class="st">f"Equilibrium: ${equilibrium_price} → {equilibrium_quantity} units"</span>)
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ============ PART 2 CHART ============ -->
+<section>
+  <div class="container">
+    <div data-lang="en" class="active fade-in">
+      <div class="section-label">Part 2 · Economic Shock</div>
+      <div class="section-title">What happens when the government taxes?</div>
+      <p class="section-desc">A $20 tax shifts the supply curve upward. Sellers need a higher price to maintain their margins — but not by the full $20.</p>
+    </div>
+    <div data-lang="fr" class="fade-in">
+      <div class="section-label">Partie 2 · Choc Économique</div>
+      <div class="section-title">Que se passe-t-il quand l'État taxe ?</div>
+      <p class="section-desc">Une taxe de 20€ déplace la courbe d'offre vers le haut. Les vendeurs ont besoin d'un prix plus élevé pour maintenir leurs marges — mais pas de 20€ entiers.</p>
+    </div>
+
+    <div class="chart-block red fade-in">
+      <div class="chart-header">
+        <div>
+          <h3 data-lang="en">Tax Impact on Market Equilibrium</h3>
+          <h3 data-lang="fr">Impact de la Taxe sur l'Équilibre</h3>
+          <p data-lang="en">Supply shifts: Qs = −20 + 2(P − 20)</p>
+          <p data-lang="fr">L'offre se déplace : Qs = −20 + 2(P − 20)</p>
+        </div>
+        <div class="chart-meta">
+          <div class="meta-item">
+            <div class="meta-val" style="color:var(--accent3)">+$10</div>
+            <div class="meta-label" data-lang="en">Price Increase</div>
+            <div class="meta-label" data-lang="fr">Hausse du prix</div>
+          </div>
+          <div class="meta-item">
+            <div class="meta-val" style="color:var(--accent3)">−20</div>
+            <div class="meta-label" data-lang="en">Units Lost</div>
+            <div class="meta-label" data-lang="fr">Unités perdues</div>
+          </div>
+        </div>
+      </div>
+      <canvas id="chart2"></canvas>
+      <div class="insight">
+        <div class="insight-icon">⚖️</div>
+        <p data-lang="en"><strong>Tax incidence:</strong> The $20 tax raises the price by only $10. The other $10 is absorbed by sellers. The burden is <strong>shared equally</strong> between buyers and sellers — a fundamental concept in public economics.</p>
+        <p data-lang="fr"><strong>Incidence fiscale :</strong> La taxe de 20€ ne hausse le prix que de 10€. Les 10€ restants sont absorbés par les vendeurs. La charge est <strong>partagée à égalité</strong> entre acheteurs et vendeurs — un concept fondamental en économie publique.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ============ PART 3 CHART ============ -->
+<section>
+  <div class="container">
+    <div data-lang="en" class="active fade-in">
+      <div class="section-label">Part 3 · Macroeconomics</div>
+      <div class="section-title">The Keynesian Multiplier</div>
+      <p class="section-desc">Every dollar spent ripples through the economy. The higher the MPC (how much people spend of each dollar earned), the larger the total impact.</p>
+    </div>
+    <div data-lang="fr" class="fade-in">
+      <div class="section-label">Partie 3 · Macroéconomie</div>
+      <div class="section-title">Le Multiplicateur Keynésien</div>
+      <p class="section-desc">Chaque euro dépensé se propage dans l'économie. Plus la PMC est élevée (part dépensée de chaque euro gagné), plus l'effet total est grand.</p>
+    </div>
+
+    <div class="chart-block purple fade-in">
+      <div class="chart-header">
+        <div>
+          <h3 data-lang="en">Multiplier as a Function of MPC</h3>
+          <h3 data-lang="fr">Multiplicateur en fonction de la PMC</h3>
+          <p data-lang="en">Formula: Multiplier = 1 / (1 − MPC)</p>
+          <p data-lang="fr">Formule : Multiplicateur = 1 / (1 − PMC)</p>
+        </div>
+        <div class="chart-meta">
+          <div class="meta-item">
+            <div class="meta-val" style="color:#a855f7">×3.33</div>
+            <div class="meta-label" data-lang="en">Multiplier at MPC=0.7</div>
+            <div class="meta-label" data-lang="fr">Multiplicateur à PMC=0.7</div>
+          </div>
+          <div class="meta-item">
+            <div class="meta-val" style="color:#a855f7">−$1,333</div>
+            <div class="meta-label" data-lang="en">GDP Impact from tax</div>
+            <div class="meta-label" data-lang="fr">Impact PIB dû à la taxe</div>
+          </div>
+        </div>
+      </div>
+      <canvas id="chart3"></canvas>
+      <div class="insight">
+        <div class="insight-icon">🔗</div>
+        <p data-lang="en"><strong>Micro → Macro link:</strong> The tax reduced market value by <strong>$400</strong> (from $4,950 to $4,550). Through the multiplier (×3.33), the total GDP impact is <strong>−$1,333</strong>. One tax decision on one market ripples into the entire economy.</p>
+        <p data-lang="fr"><strong>Lien micro → macro :</strong> La taxe a réduit la valeur du marché de <strong>400€</strong> (de 4 950€ à 4 550€). Via le multiplicateur (×3,33), l'impact total sur le PIB est de <strong>−1 333€</strong>. Une décision fiscale sur un marché se propage dans toute l'économie.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ============ SUMMARY ============ -->
+<section>
+  <div class="container">
+    <div data-lang="en" class="active fade-in">
+      <div class="section-label">Summary</div>
+      <div class="section-title">What this project demonstrates</div>
+    </div>
+    <div data-lang="fr" class="fade-in">
+      <div class="section-label">Résumé</div>
+      <div class="section-title">Ce que ce projet démontre</div>
+    </div>
+
+    <table class="summary-table fade-in">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th data-lang="en">Concept</th>
+          <th data-lang="fr">Concept</th>
+          <th data-lang="en">What was modeled</th>
+          <th data-lang="fr">Ce qui a été modélisé</th>
+          <th data-lang="en">Python tools</th>
+          <th data-lang="fr">Outils Python</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="td-num">01</td>
+          <td class="td-concept" data-lang="en">Supply &amp; Demand</td>
+          <td class="td-concept" data-lang="fr">Offre &amp; Demande</td>
+          <td class="td-desc" data-lang="en">Built a simple market, found equilibrium at $55 / 90 units</td>
+          <td class="td-desc" data-lang="fr">Marché simple, équilibre à 55€ / 90 unités</td>
+          <td class="td-desc"><code>numpy</code> · <code>matplotlib</code></td>
+          <td class="td-desc" data-lang="fr"><code>numpy</code> · <code>matplotlib</code></td>
+        </tr>
+        <tr>
+          <td class="td-num">02</td>
+          <td class="td-concept" data-lang="en">Tax Shock</td>
+          <td class="td-concept" data-lang="fr">Choc fiscal</td>
+          <td class="td-desc" data-lang="en">$20 tax → price +$10, quantity −20 units (tax incidence)</td>
+          <td class="td-desc" data-lang="fr">Taxe 20€ → prix +10€, quantité −20 unités (incidence fiscale)</td>
+          <td class="td-desc"><code>variables</code> · <code>formulas</code></td>
+          <td class="td-desc" data-lang="fr"><code>variables</code> · <code>formules</code></td>
+        </tr>
+        <tr>
+          <td class="td-num">03</td>
+          <td class="td-concept" data-lang="en">Keynesian Multiplier</td>
+          <td class="td-concept" data-lang="fr">Multiplicateur keynésien</td>
+          <td class="td-desc" data-lang="en">$400 market loss → $1,333 GDP impact via multiplier ×3.33</td>
+          <td class="td-desc" data-lang="fr">400€ perdus sur le marché → −1 333€ de PIB via ×3,33</td>
+          <td class="td-desc"><code>functions</code> · <code>linspace</code></td>
+          <td class="td-desc" data-lang="fr"><code>fonctions</code> · <code>linspace</code></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ============ FOOTER ============ -->
+<footer>
+  <p data-lang="en">Market Economics Analysis · Python Portfolio Project</p>
+  <p data-lang="fr">Analyse Économique de Marché · Projet Portfolio Python</p>
+  <div class="footer-stack">
+    <span class="stack-tag">Python 3</span>
+    <span class="stack-tag">NumPy</span>
+    <span class="stack-tag">Matplotlib</span>
+    <span class="stack-tag">Jupyter</span>
+  </div>
+</footer>
+
+<script>
+  // ── LANGUAGE SWITCHER ──────────────────────────────────
+  function setLang(lang) {
+    document.querySelectorAll('[data-lang]').forEach(el => {
+      el.classList.toggle('active', el.dataset.lang === lang);
+    });
+    document.querySelectorAll('.lang-btn').forEach((btn, i) => {
+      btn.classList.toggle('active', (i === 0 && lang === 'en') || (i === 1 && lang === 'fr'));
+    });
+  }
+
+  // ── SCROLL ANIMATIONS ─────────────────────────────────
+  const observer = new IntersectionObserver(entries => {
+    entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); });
+  }, { threshold: 0.1 });
+  document.querySelectorAll('.fade-in').forEach(el => observer.observe(el));
+
+  // ── CHART DEFAULTS ────────────────────────────────────
+  Chart.defaults.color = '#888899';
+  Chart.defaults.borderColor = '#2a2a3a';
+  Chart.defaults.font.family = "'DM Mono', monospace";
+  Chart.defaults.font.size = 11;
+
+  // Generate price array 1..100
+  const prices = Array.from({length: 100}, (_, i) => i + 1);
+  const demand = prices.map(p => 200 - 2 * p);
+  const supply = prices.map(p => -20 + 2 * p);
+  const supplyTax = prices.map(p => -20 + 2 * (p - 20));
+
+  // ── CHART 1 : Supply & Demand ─────────────────────────
+  new Chart(document.getElementById('chart1'), {
+    type: 'line',
+    data: {
+      labels: prices,
+      datasets: [
+        {
+          label: 'Demand',
+          data: demand,
+          borderColor: '#5b8dee',
+          borderWidth: 2.5,
+          pointRadius: 0,
+          tension: 0,
+        },
+        {
+          label: 'Supply',
+          data: supply,
+          borderColor: '#e8547a',
+          borderWidth: 2.5,
+          pointRadius: 0,
+          tension: 0,
+        },
+        {
+          label: 'Equilibrium',
+          data: [{x: 55, y: 90}],
+          type: 'scatter',
+          pointBackgroundColor: '#e8c547',
+          pointRadius: 8,
+          pointHoverRadius: 10,
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      interaction: { mode: 'index', intersect: false },
+      plugins: {
+        legend: { labels: { color: '#888899', boxWidth: 20 } },
+        tooltip: { callbacks: { title: ctx => `Price: $${ctx[0].label}` } }
+      },
+      scales: {
+        x: {
+          title: { display: true, text: 'Price ($)', color: '#888899' },
+          min: 0, max: 100,
+          grid: { color: '#1e1e2a' },
+          ticks: { stepSize: 20 }
+        },
+        y: {
+          title: { display: true, text: 'Quantity', color: '#888899' },
+          min: -30, max: 210,
+          grid: { color: '#1e1e2a' }
+        }
+      }
+    }
+  });
+
+  // ── CHART 2 : Tax Shock ───────────────────────────────
+  new Chart(document.getElementById('chart2'), {
+    type: 'line',
+    data: {
+      labels: prices,
+      datasets: [
+        {
+          label: 'Demand',
+          data: demand,
+          borderColor: '#5b8dee',
+          borderWidth: 2.5,
+          pointRadius: 0,
+        },
+        {
+          label: 'Supply (no tax)',
+          data: supply,
+          borderColor: '#e8547a',
+          borderWidth: 2.5,
+          pointRadius: 0,
+        },
+        {
+          label: 'Supply (with tax)',
+          data: supplyTax,
+          borderColor: '#e8c547',
+          borderWidth: 2,
+          borderDash: [6, 4],
+          pointRadius: 0,
+        },
+        {
+          label: 'Before tax',
+          data: [{x: 55, y: 90}],
+          type: 'scatter',
+          pointBackgroundColor: '#e8547a',
+          pointRadius: 8,
+        },
+        {
+          label: 'After tax',
+          data: [{x: 65, y: 70}],
+          type: 'scatter',
+          pointBackgroundColor: '#e8c547',
+          pointRadius: 8,
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      plugins: {
+        legend: { labels: { color: '#888899', boxWidth: 20 } }
+      },
+      scales: {
+        x: {
+          title: { display: true, text: 'Price ($)', color: '#888899' },
+          min: 0, max: 100,
+          grid: { color: '#1e1e2a' },
+          ticks: { stepSize: 20 }
+        },
+        y: {
+          title: { display: true, text: 'Quantity', color: '#888899' },
+          min: -30, max: 210,
+          grid: { color: '#1e1e2a' }
+        }
+      }
+    }
+  });
+
+  // ── CHART 3 : Keynesian Multiplier ────────────────────
+  const mpcVals = Array.from({length: 85}, (_, i) => (i + 10) / 100); // 0.10 to 0.94
+  const multVals = mpcVals.map(m => 1 / (1 - m));
+
+  new Chart(document.getElementById('chart3'), {
+    type: 'line',
+    data: {
+      labels: mpcVals.map(m => m.toFixed(2)),
+      datasets: [
+        {
+          label: 'Keynesian Multiplier',
+          data: multVals,
+          borderColor: '#a855f7',
+          borderWidth: 2.5,
+          pointRadius: 0,
+          fill: true,
+          backgroundColor: 'rgba(168,85,247,0.05)',
+          tension: 0.3,
+        },
+        {
+          label: 'Our case (MPC=0.7)',
+          data: [{ x: '0.70', y: 3.33 }],
+          type: 'scatter',
+          pointBackgroundColor: '#e8c547',
+          pointRadius: 9,
+          pointHoverRadius: 11,
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      plugins: {
+        legend: { labels: { color: '#888899', boxWidth: 20 } },
+        tooltip: {
+          callbacks: {
+            title: ctx => `MPC = ${ctx[0].label}`,
+            label: ctx => `Multiplier: ×${ctx.parsed.y.toFixed(2)}`
+          }
+        }
+      },
+      scales: {
+        x: {
+          title: { display: true, text: 'MPC (share of each dollar spent)', color: '#888899' },
+          grid: { color: '#1e1e2a' },
+          ticks: { maxTicksLimit: 10 }
+        },
+        y: {
+          title: { display: true, text: 'Multiplier', color: '#888899' },
+          min: 0, max: 20,
+          grid: { color: '#1e1e2a' }
+        }
+      }
+    }
+  });
+</script>
+</body>
+</html>
